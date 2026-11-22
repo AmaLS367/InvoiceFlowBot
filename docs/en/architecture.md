@@ -30,6 +30,8 @@ The project is split into several layers:
 
 - **backend.handlers** - Telegram entrypoint implemented with aiogram 3.
 
+- **backend.cli** - CLI interface and subcommands powered by Typer and Rich for agents and terminal users.
+
 - **backend.core** - configuration and dependency injection container.
 
 ## High level component diagram
@@ -37,9 +39,11 @@ The project is split into several layers:
 ```mermaid
 flowchart LR
     TgUser[Telegram user] -->|files, commands| Handlers
+    CliUser[CLI user / Agent] -->|subcommands, --json| CLI
 
     subgraph Bot
         Handlers[backend.handlers/*]
+        CLI[backend.cli/*]
         Services[backend.services/*]
         Domain[backend.domain/*]
         OCR[backend.ocr/*]
@@ -48,6 +52,7 @@ flowchart LR
     end
 
     Handlers --> Services
+    CLI --> Services
     Services --> Domain
     Services --> OCR
     Services --> Storage
@@ -55,6 +60,7 @@ flowchart LR
     OCR -.-> MindeeAPI[(Mindee API)]
     Storage --> SQLite[(SQLite database)]
     Config --> Handlers
+    Config --> CLI
     Config --> Services
     Config --> Storage
 ```

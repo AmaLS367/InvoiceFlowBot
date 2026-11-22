@@ -1,0 +1,3 @@
+"""
+CLI test suite package.
+"""

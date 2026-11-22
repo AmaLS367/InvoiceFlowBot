@@ -20,7 +20,7 @@ logger.info("Bot startup")
 
 
 async def _run_bot() -> None:
-    if BOT_TOKEN is None:
+    if not BOT_TOKEN:
         raise ValueError(
             "BOT_TOKEN is not set. Please check your config.py or environment variables."
         )

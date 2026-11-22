@@ -33,6 +33,8 @@
 
 - **backend.handlers** - входной слой Telegram на базе aiogram 3.
 
+- **backend.cli** - CLI-интерфейс на базе Typer и Rich для агентов и терминала.
+
 - **backend.core** - конфигурация и контейнер зависимостей.
 
 ## Общая схема компонентов
@@ -40,9 +42,11 @@
 ```mermaid
 flowchart LR
     TgUser[Пользователь Telegram] -->|файлы, команды| Handlers
+    CliUser[CLI пользователь / Агент] -->|подкоманды, --json| CLI
 
     subgraph Bot
         Handlers[backend.handlers/*]
+        CLI[backend.cli/*]
         Services[backend.services/*]
         Domain[backend.domain/*]
         OCR[backend.ocr/*]
@@ -51,6 +55,7 @@ flowchart LR
     end
 
     Handlers --> Services
+    CLI --> Services
     Services --> Domain
     Services --> OCR
     Services --> Storage
@@ -58,6 +63,7 @@ flowchart LR
     OCR -.-> MindeeAPI[(Mindee API)]
     Storage --> SQLite[(SQLite база данных)]
     Config --> Handlers
+    Config --> CLI
     Config --> Services
     Config --> Storage
 ```

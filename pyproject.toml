@@ -25,11 +25,14 @@ dependencies = [
     "pypdfium2>=4.30.0,!=4.30.1,<6",
     "pytesseract>=0.3.13,<0.4",
     "requests>=2.31.0",
+    "rich>=13.0",
+    "typer>=0.16.0",
 ]
 
 [project.optional-dependencies]
 dev = [
     "ruff",
+    "setuptools>=84.1.0",
     "mypy",
     "pytest",
     "pytest-asyncio",
@@ -42,6 +45,7 @@ dev = [
 
 [project.scripts]
 invoiceflowbot = "bot:main"
+invoiceflow = "backend.cli.main:main"
 
 [project.urls]
 repository = "https://github.com/AmaLS367/InvoiceFlowBot"
@@ -62,15 +66,19 @@ packages = [
     "backend.ocr.providers",
     "backend.storage",
     "backend.handlers",
+    "backend.cli",
+    "backend.cli.commands",
 ]
 
-py-modules = ["backend.config", "bot"]
+py-modules = ["backend.config", "bot", "cli"]
 
 [tool.setuptools.package-data]
+"backend" = ["alembic.ini", "alembic/*.py", "alembic/*.mako", "alembic/versions/*.py"]
 "backend.handlers" = ["locales/*.json"]
 
 [tool.pytest.ini_options]
 markers = [
+    "regression: reproduces a previously reported defect",
     "storage_db: integration tests for storage with real SQLite and Alembic migrations",
 ]
 addopts = [

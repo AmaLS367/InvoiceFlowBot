@@ -1,13 +1,17 @@
 from __future__ import annotations
 
+import sqlite3
+from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 from typing import List, Optional
 
 import aiosqlite
 
+from backend.domain.drafts import InvoiceDraft
 from backend.domain.invoices import Invoice
 from backend.storage.db import DB_PATH
+from backend.storage.drafts_async import read_draft, remove_draft
 from backend.storage.mappers import (
     db_row_to_invoice,
     invoice_item_to_db_row,
@@ -37,48 +41,73 @@ class AsyncInvoiceStorage:
         """Insert invoice, items, and comments in a single transaction."""
         connection = await self._get_connection()
         try:
-            cursor = await connection.cursor()
-            db_row = invoice_to_db_row(invoice, user_id=user_id)
-
-            await cursor.execute(
-                """
-                INSERT INTO invoices(user_id, supplier, client, doc_number, date, date_iso, total_sum, raw_text, source_path)
-                VALUES(:user_id, :supplier, :client, :doc_number, :date, :date_iso, :total_sum, :raw_text, :source_path)
-                """,
-                db_row,
-            )
-
-            invoice_id = cursor.lastrowid
-            if invoice_id is None:
-                await connection.close()
-                return 0
-
-            for index, item in enumerate(invoice.items, 1):
-                item_row = invoice_item_to_db_row(int(invoice_id), item, index)
-                await cursor.execute(
-                    """
-                    INSERT INTO invoice_items(invoice_id, idx, code, name, qty, price, total)
-                    VALUES(:invoice_id, :idx, :code, :name, :qty, :price, :total)
-                    """,
-                    item_row,
-                )
-
-            for comment in invoice.comments:
-                comment_user_id = user_id
-                if comment.author:
-                    try:
-                        comment_user_id = int(comment.author)
-                    except (ValueError, TypeError):
-                        pass
-                await cursor.execute(
-                    "INSERT INTO comments(invoice_id, user_id, text) VALUES(?,?,?)",
-                    (invoice_id, comment_user_id, comment.message),
-                )
-
+            invoice_id = await self._insert_invoice(connection, invoice, user_id)
             await connection.commit()
-            return int(invoice_id or 0)
+            return invoice_id
         finally:
             await connection.close()
+
+    async def save_draft(
+        self, user_id: int, prepare_invoice: Callable[[InvoiceDraft], Invoice]
+    ) -> int | None:
+        """Save and remove the current draft in the same SQLite transaction."""
+        connection = await self._get_connection()
+        try:
+            # Reserve the write lock before reading, so two saves cannot read the same draft.
+            await connection.execute("BEGIN IMMEDIATE")
+            draft = await read_draft(connection, user_id)
+            if draft is None:
+                return None
+            invoice_id = await self._insert_invoice(connection, prepare_invoice(draft), user_id)
+            if not invoice_id or not await remove_draft(connection, user_id):
+                raise sqlite3.IntegrityError("Could not save invoice and delete its draft")
+            await connection.commit()
+            return invoice_id
+        finally:
+            # Closing an uncommitted connection rolls back all changes.
+            await connection.close()
+
+    async def _insert_invoice(
+        self, connection: aiosqlite.Connection, invoice: Invoice, user_id: int
+    ) -> int:
+        cursor = await connection.cursor()
+        db_row = invoice_to_db_row(invoice, user_id=user_id)
+
+        await cursor.execute(
+            """
+            INSERT INTO invoices(user_id, supplier, client, doc_number, date, date_iso, total_sum, raw_text, source_path)
+            VALUES(:user_id, :supplier, :client, :doc_number, :date, :date_iso, :total_sum, :raw_text, :source_path)
+            """,
+            db_row,
+        )
+
+        invoice_id = cursor.lastrowid
+        if not invoice_id:
+            return 0
+
+        for index, item in enumerate(invoice.items, 1):
+            item_row = invoice_item_to_db_row(int(invoice_id), item, index)
+            await cursor.execute(
+                """
+                INSERT INTO invoice_items(invoice_id, idx, code, name, qty, price, total)
+                VALUES(:invoice_id, :idx, :code, :name, :qty, :price, :total)
+                """,
+                item_row,
+            )
+
+        for comment in invoice.comments:
+            comment_user_id = user_id
+            if comment.author:
+                try:
+                    comment_user_id = int(comment.author)
+                except (ValueError, TypeError):
+                    pass
+            await cursor.execute(
+                "INSERT INTO comments(invoice_id, user_id, text) VALUES(?,?,?)",
+                (invoice_id, comment_user_id, comment.message),
+            )
+
+        return int(invoice_id)
 
     async def fetch_invoices(
         self,
@@ -156,6 +185,12 @@ async def save_invoice_domain_async(invoice: Invoice, user_id: int = 0) -> int:
     return await storage.save_invoice(invoice, user_id=user_id)
 
 
+async def save_draft_as_invoice(
+    user_id: int, prepare_invoice: Callable[[InvoiceDraft], Invoice]
+) -> int | None:
+    return await _get_default_storage().save_draft(user_id, prepare_invoice)
+
+
 async def fetch_invoices_domain_async(
     user_id: int,
     from_date: Optional[date],
@@ -169,6 +204,7 @@ async def fetch_invoices_domain_async(
 
 __all__ = [
     "AsyncInvoiceStorage",
+    "save_draft_as_invoice",
     "save_invoice_domain_async",
     "fetch_invoices_domain_async",
 ]

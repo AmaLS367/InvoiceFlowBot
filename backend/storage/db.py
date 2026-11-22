@@ -52,6 +52,7 @@ def init_db() -> None:
     # Set database URL in config so alembic/env.py can use it
     database_url = f"sqlite:///{DB_PATH}"
     config.set_main_option("sqlalchemy.url", database_url)
+    config.attributes["configure_logger"] = False
     command.upgrade(config, "head")
 
 

@@ -151,31 +151,37 @@ async def save_draft_invoice(user_id: int, draft: InvoiceDraft) -> None:
 async def load_draft_invoice(user_id: int) -> Optional[InvoiceDraft]:
     connection = await _connect()
     try:
-        cursor = await connection.execute(
-            "SELECT payload FROM invoice_drafts WHERE user_id=?",
-            (user_id,),
-        )
-        row = await cursor.fetchone()
-        if row is None:
-            return None
-        payload_str = row["payload"]
-        if not isinstance(payload_str, str):
-            return None
-        return _payload_to_draft(payload_str)
+        return await read_draft(connection, user_id)
     finally:
         await connection.close()
+
+
+async def read_draft(connection: aiosqlite.Connection, user_id: int) -> Optional[InvoiceDraft]:
+    async with connection.execute(
+        "SELECT payload FROM invoice_drafts WHERE user_id=?",
+        (user_id,),
+    ) as cursor:
+        row = await cursor.fetchone()
+    if row is None or not isinstance(row["payload"], str):
+        return None
+    return _payload_to_draft(row["payload"])
 
 
 async def delete_draft_invoice(user_id: int) -> None:
     connection = await _connect()
     try:
-        await connection.execute(
-            "DELETE FROM invoice_drafts WHERE user_id=?",
-            (user_id,),
-        )
+        await remove_draft(connection, user_id)
         await connection.commit()
     finally:
         await connection.close()
+
+
+async def remove_draft(connection: aiosqlite.Connection, user_id: int) -> bool:
+    async with connection.execute(
+        "DELETE FROM invoice_drafts WHERE user_id=?",
+        (user_id,),
+    ) as cursor:
+        return cursor.rowcount == 1
 
 
 __all__ = [

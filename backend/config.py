@@ -30,7 +30,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    BOT_TOKEN: str
+    BOT_TOKEN: str = ""
     OCR_PROVIDER: Literal["local", "mindee"] = "local"
     OCR_LANGUAGES: str = "eng+rus"
     MINDEE_API_KEY: str = ""
@@ -54,10 +54,6 @@ def get_settings() -> Settings:
 
 
 settings = get_settings()
-
-# Validate required settings
-if not settings.BOT_TOKEN:
-    raise RuntimeError("BOT_TOKEN not found or empty. Check your .env file.")
 
 # Module-level constants for backward compatibility
 BOT_TOKEN: str = settings.BOT_TOKEN
