@@ -56,15 +56,15 @@ async def test_save_invoice_domain_async_persists_data(tmp_path, monkeypatch) ->
     from_date = date(2023, 12, 31)
     to_date = date(2024, 1, 2)
 
-    sync_invoices = storage_db.fetch_invoices_domain(
+    async_invoices = await db_async.fetch_invoices_domain_async(
         user_id=123,
         from_date=from_date,
         to_date=to_date,
         supplier=None,
     )
 
-    assert len(sync_invoices) == 1
-    saved = sync_invoices[0]
+    assert len(async_invoices) == 1
+    saved = async_invoices[0]
     assert saved.header.supplier_name == invoice.header.supplier_name
     assert saved.header.customer_name == invoice.header.customer_name
     assert saved.header.total_amount == invoice.header.total_amount
@@ -73,7 +73,7 @@ async def test_save_invoice_domain_async_persists_data(tmp_path, monkeypatch) ->
 
 
 @pytest.mark.asyncio
-async def test_fetch_invoices_domain_async_matches_sync(tmp_path, monkeypatch) -> None:
+async def test_fetch_invoices_domain_async_filters_by_user_and_date(tmp_path, monkeypatch) -> None:
     db_file = tmp_path / "test_async_db_fetch.sqlite"
     monkeypatch.setattr(storage_db, "DB_PATH", str(db_file), raising=True)
     monkeypatch.setattr("backend.storage.db_async.DB_PATH", str(db_file), raising=True)
@@ -86,19 +86,12 @@ async def test_fetch_invoices_domain_async_matches_sync(tmp_path, monkeypatch) -
     invoice2.header.invoice_date = base_date + timedelta(days=1)
     invoice2.header.supplier_name = "Other Supplier"
 
-    storage_db.save_invoice_domain(invoice1, user_id=1)
-    storage_db.save_invoice_domain(invoice2, user_id=1)
-    storage_db.save_invoice_domain(_make_simple_invoice(), user_id=2)
+    await db_async.save_invoice_domain_async(invoice1, user_id=1)
+    await db_async.save_invoice_domain_async(invoice2, user_id=1)
+    await db_async.save_invoice_domain_async(_make_simple_invoice(), user_id=2)
 
     from_date = base_date
     to_date = base_date + timedelta(days=2)
-
-    sync_invoices = storage_db.fetch_invoices_domain(
-        user_id=1,
-        from_date=from_date,
-        to_date=to_date,
-        supplier=None,
-    )
 
     async_invoices = await db_async.fetch_invoices_domain_async(
         user_id=1,
@@ -107,12 +100,9 @@ async def test_fetch_invoices_domain_async_matches_sync(tmp_path, monkeypatch) -
         supplier=None,
     )
 
-    assert len(sync_invoices) == len(async_invoices) == 2
-
-    for sync_invoice, async_invoice in zip(sync_invoices, async_invoices):
-        assert async_invoice.header.supplier_name == sync_invoice.header.supplier_name
-        assert async_invoice.header.customer_name == sync_invoice.header.customer_name
-        assert async_invoice.header.invoice_number == sync_invoice.header.invoice_number
-        assert async_invoice.header.total_amount == sync_invoice.header.total_amount
-        assert len(async_invoice.items) == len(sync_invoice.items)
-        assert async_invoice.items[0].description == sync_invoice.items[0].description
+    assert len(async_invoices) == 2
+    assert async_invoices[0].header.supplier_name == invoice1.header.supplier_name
+    assert async_invoices[0].header.customer_name == invoice1.header.customer_name
+    assert async_invoices[0].header.invoice_number == invoice1.header.invoice_number
+    assert async_invoices[0].header.total_amount == invoice1.header.total_amount
+    assert async_invoices[1].header.supplier_name == invoice2.header.supplier_name

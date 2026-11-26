@@ -38,7 +38,7 @@ These variables are mandatory. If they are not set, the application will termina
 | `LOG_CONSOLE` | Mirror application logs to stderr | Enable with `1`, `true`, or `True` | `0` |
 | `LOG_DIR` | Custom directory for log files | Absolute or relative path | `logs` inside the repo |
 
-`ARTIFACTS_DIR` defaults to `data/artifacts` for the synchronous OCR helper. The Telegram upload handler always writes to `temp/` relative to the working directory. `UPLOAD_FOLDER` is declared in settings without a consumer.
+`ARTIFACTS_DIR` defaults to `data/artifacts` for the synchronous OCR helper. The Telegram upload handler always writes to `temp/` relative to the working directory.
 
 For local OCR in Compose, `HF_HOME` points to the model-cache volume at `/app/data/huggingface`. Set `HF_HUB_OFFLINE=1` in the process environment or the Compose `.env` after the models are cached.
 

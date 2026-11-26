@@ -7,23 +7,16 @@ This module exposes DB_PATH and init_db used by the rest of the application.
 from __future__ import annotations
 
 import re
-import sqlite3
 from datetime import date, timedelta
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Optional
 
 from alembic import command
 from alembic.config import Config
 
-from backend import config
-from backend.domain.invoices import Invoice
-from backend.storage.mappers import (
-    db_row_to_invoice,
-    invoice_item_to_db_row,
-    invoice_to_db_row,
-)
+from backend.config import get_settings, resolve_db_path
 
-DB_PATH: str = config.DB_PATH
+DB_PATH: str = str(resolve_db_path(get_settings().INVOICE_DB_PATH))
 
 
 def _get_alembic_config() -> Config:
@@ -35,13 +28,6 @@ def _get_alembic_config() -> Config:
     alembic_ini = base_dir / "alembic.ini"
     config = Config(str(alembic_ini))
     return config
-
-
-def _conn():
-    Path(DB_PATH).expanduser().resolve().parent.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(DB_PATH)
-    con.row_factory = sqlite3.Row
-    return con
 
 
 def init_db() -> None:
@@ -220,147 +206,3 @@ def to_iso(d: Optional[str]) -> Optional[str]:
             return _try_date(date.today().year, mo_opt, da)
 
     return None
-
-
-def save_invoice(
-    user_id: int,
-    parsed: Dict[str, Any],
-    source_path: str,
-    raw_text: Optional[str] = None,
-    comments: Optional[List[str]] = None,
-) -> int:
-    con = _conn()
-    cur = con.cursor()
-    iso = to_iso(parsed.get("date"))
-    cur.execute(
-        """
-        INSERT INTO invoices(user_id, supplier, client, doc_number, date, date_iso, total_sum, raw_text, source_path)
-        VALUES(?,?,?,?,?,?,?,?,?)
-    """,
-        (
-            user_id,
-            parsed.get("supplier"),
-            parsed.get("client"),
-            parsed.get("doc_number"),
-            parsed.get("date"),
-            iso,
-            parsed.get("total_sum"),
-            raw_text or "",
-            source_path,
-        ),
-    )
-    invoice_id = cur.lastrowid
-    for i, it in enumerate(parsed.get("items") or [], 1):
-        cur.execute(
-            """
-            INSERT INTO invoice_items(invoice_id, idx, code, name, qty, price, total)
-            VALUES(?,?,?,?,?,?,?)
-        """,
-            (
-                invoice_id,
-                i,
-                it.get("code") or "",
-                it.get("name") or "",
-                float(it.get("qty") or 0),
-                float(it.get("price") or 0),
-                float(it.get("total") or 0),
-            ),
-        )
-    for text in comments or []:
-        cur.execute(
-            "INSERT INTO comments(invoice_id, user_id, text) VALUES(?,?,?)",
-            (invoice_id, user_id, text),
-        )
-    con.commit()
-    con.close()
-    return int(invoice_id or 0)
-
-
-def items_count(invoice_id: int) -> int:
-    con = _conn()
-    n = con.execute(
-        "SELECT COUNT(1) FROM invoice_items WHERE invoice_id=?", (invoice_id,)
-    ).fetchone()[0]
-    con.close()
-    return int(n)
-
-
-# Keep old function names as aliases for backward compatibility
-_invoice_to_db_header = invoice_to_db_row
-_invoice_item_to_db_row = invoice_item_to_db_row
-_rowset_to_invoice = db_row_to_invoice
-
-
-def _run_async(coro) -> Any:
-    """
-    Helper to run async coroutine from sync context.
-    Handles both cases: when event loop is running and when it's not.
-    """
-    import asyncio
-    import threading
-    from typing import cast
-
-    try:
-        asyncio.get_running_loop()
-    except RuntimeError:
-        return cast(Any, asyncio.run(coro))
-    else:
-        # Event loop is running, run in a new thread with a new event loop
-        # This is needed when sync functions are called from async context (e.g., in tests)
-        result: Any = None
-        exception: Exception | None = None
-
-        def run_in_thread() -> None:
-            nonlocal result, exception
-            try:
-                new_loop = asyncio.new_event_loop()
-                asyncio.set_event_loop(new_loop)
-                result = new_loop.run_until_complete(coro)
-                new_loop.close()
-            except Exception as e:
-                exception = e
-
-        thread = threading.Thread(target=run_in_thread)
-        thread.start()
-        thread.join()
-
-        if exception:
-            raise exception
-        return cast(Any, result)
-
-
-def save_invoice_domain(invoice: Invoice, user_id: int = 0) -> int:
-    """
-    Persist a domain Invoice into the database and return the created invoice ID.
-
-    This is a thin wrapper over AsyncInvoiceStorage.save_invoice for backward compatibility.
-    All SQL logic is in the async layer.
-    """
-    from typing import cast
-
-    from backend.storage.db_async import AsyncInvoiceStorage
-
-    storage = AsyncInvoiceStorage(database_path=DB_PATH)
-    return cast(int, _run_async(storage.save_invoice(invoice, user_id=user_id)))
-
-
-def fetch_invoices_domain(
-    user_id: int,
-    from_date: Optional[date],
-    to_date: Optional[date],
-    supplier: Optional[str] = None,
-) -> List[Invoice]:
-    """
-    Fetch a user's invoices from the database as domain Invoice entities.
-
-    This is a synchronous wrapper around AsyncInvoiceStorage.fetch_invoices.
-    """
-    from typing import cast
-
-    from backend.storage.db_async import AsyncInvoiceStorage
-
-    storage = AsyncInvoiceStorage(database_path=DB_PATH)
-    return cast(
-        List[Invoice],
-        _run_async(storage.fetch_invoices(user_id, from_date, to_date, supplier)),
-    )

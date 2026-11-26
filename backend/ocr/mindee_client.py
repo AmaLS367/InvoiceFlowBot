@@ -9,12 +9,9 @@ from mindee import ClientV2, InferenceParameters
 from mindee.input import PathInput
 from mindee.parsing.v2.inference_response import InferenceResponse
 
-from backend import config
+from backend.config import get_settings
 from backend.ocr.engine.types import ExtractionResult, Item
 from backend.ocr.engine.util import file_sha256, get_logger
-
-MINDEE_API = config.MINDEE_API_KEY
-MODEL_ID_MINDEE = config.MINDEE_MODEL_ID
 
 # Network timeout for Mindee HTTP calls (seconds).
 MINDEE_HTTP_TIMEOUT_SECONDS = 60
@@ -32,7 +29,8 @@ def _mindee_predict_url(model_id: str) -> str:
 
 
 def _dump_sdk_debug(response: Any) -> None:
-    log_dir = Path(config.LOG_DIR) if config.LOG_DIR else Path("logs")
+    configured_log_dir = get_settings().LOG_DIR
+    log_dir = Path(configured_log_dir) if configured_log_dir else Path("logs")
     debug_path = log_dir / "mindee_v2_debug.json"
 
     try:
@@ -68,8 +66,9 @@ def _field_value(field: Any) -> Optional[Any]:
 def mindee_predict(
     path: str, *, api_key: str | None = None, model_id: str | None = None
 ) -> Optional[dict]:
-    api = MINDEE_API if api_key is None else api_key
-    model_id = MODEL_ID_MINDEE if model_id is None else model_id
+    settings = get_settings()
+    api = settings.MINDEE_API_KEY if api_key is None else api_key
+    model_id = settings.MINDEE_MODEL_ID if model_id is None else model_id
     if not api or not model_id:
         logger.warning("[Mindee HTTP] no API key or model id in env")
         return None
@@ -95,8 +94,9 @@ def mindee_predict(
 def mindee_predict_sdk(
     path: str, *, api_key: str | None = None, model_id: str | None = None
 ) -> Optional[dict]:
-    api = MINDEE_API if api_key is None else api_key
-    model_id = MODEL_ID_MINDEE if model_id is None else model_id
+    settings = get_settings()
+    api = settings.MINDEE_API_KEY if api_key is None else api_key
+    model_id = settings.MINDEE_MODEL_ID if model_id is None else model_id
     if not api or not model_id:
         logger.warning("[Mindee ClientV2] no API key or model id in env")
         return None

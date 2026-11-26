@@ -169,7 +169,7 @@ async def handle_force_reply(
     return True
 
 
-def setup(router: Router, include_reply_handler: bool = True) -> None:
+def setup(router: Router) -> None:
     """Register draft-related command handlers."""
 
     @router.message(F.text == "/show")
@@ -188,16 +188,6 @@ def setup(router: Router, include_reply_handler: bool = True) -> None:
         full_text = format_invoice_full(invoice, extra_comments=draft.comments)
         await message.answer(full_text if len(full_text) < 3900 else format_invoice_header(invoice))
         logger.info(f"[TG] update done req={req} h=cmd_show")
-
-    if include_reply_handler:
-
-        @router.message(F.reply_to_message)
-        async def on_force_reply(
-            message: Message,
-            state: FSMContext,
-            container: AppContainer,
-        ) -> None:
-            await handle_force_reply(message, state, container)
 
     @router.message(F.text.regexp(r"^/comment(\s|$)"))
     async def cmd_comment(message: Message, container: AppContainer) -> None:

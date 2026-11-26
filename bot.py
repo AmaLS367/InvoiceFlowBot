@@ -3,7 +3,7 @@ import asyncio
 from aiogram import Bot, Dispatcher
 from aiogram.fsm.storage.memory import MemoryStorage
 
-from backend.config import BOT_TOKEN
+from backend.config import get_settings
 from backend.core.container import create_app_container
 from backend.handlers.callbacks import router as callbacks_router
 from backend.handlers.commands import router as cmd_router
@@ -20,12 +20,13 @@ logger.info("Bot startup")
 
 
 async def _run_bot() -> None:
-    if not BOT_TOKEN:
+    settings = get_settings()
+    if not settings.BOT_TOKEN:
         raise ValueError(
-            "BOT_TOKEN is not set. Please check your config.py or environment variables."
+            "BOT_TOKEN is not set. Please check your .env or environment variables."
         )
     init_db()
-    bot = Bot(token=BOT_TOKEN)
+    bot = Bot(token=settings.BOT_TOKEN)
     dp = Dispatcher(storage=MemoryStorage())
 
     await register_bot_commands(bot)

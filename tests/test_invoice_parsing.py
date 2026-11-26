@@ -60,23 +60,6 @@ def test_format_money_normalizes_numbers():
     assert utils.format_money("not-a-number") == "not-a-number"
 
 
-def test_fmt_items_and_csv_output():
-    items = [
-        {"code": "SKU-1", "name": "Widget", "qty": 2, "price": 25.5, "total": 51},
-        {"code": "", "name": "Service", "qty": 1, "price": 148.99, "total": 148.99},
-    ]
-
-    formatted = utils.fmt_items(items)
-    assert "1. [SKU-1] Widget" in formatted
-    assert "Кол-во: 2" in formatted
-    assert "Сумма: 51" in formatted
-
-    csv_content = utils.csv_bytes(items).decode("utf-8-sig")
-    assert "#;name;qty;price;total" in csv_content
-    assert "Widget" in csv_content
-    assert "Service" in csv_content
-
-
 def test_format_invoice_summary():
     """Test format_invoice_summary function."""
     from backend.domain.invoices import Invoice, InvoiceHeader
@@ -239,36 +222,6 @@ async def test_send_chunked():
 
     # Should send multiple messages
     assert len(message.answers) >= 2
-
-
-def test_fmt_header():
-    """Test fmt_header function."""
-    header_dict = {
-        "supplier": "Test Supplier",
-        "client": "Test Client",
-        "date": "2025-01-15",
-        "doc_number": "INV-001",
-        "total_sum": 100.0,
-    }
-
-    result = utils.fmt_header(header_dict)
-    assert "Test Supplier" in result
-    assert "Test Client" in result
-    assert "INV-001" in result
-
-
-def test_fmt_header_with_none_values():
-    """Test fmt_header with None values."""
-    header_dict = {
-        "supplier": None,
-        "client": None,
-        "date": None,
-        "doc_number": None,
-        "total_sum": None,
-    }
-
-    result = utils.fmt_header(header_dict)
-    assert "—" in result  # Should show dashes for None values
 
 
 def test_format_invoice_header_with_none():

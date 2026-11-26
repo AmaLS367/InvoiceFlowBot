@@ -73,9 +73,6 @@ class AppContainer:
             logger=logging.getLogger("services.draft"),
         )
 
-        self.invoice_service_module: InvoiceService = self.invoice_service
-        self.draft_service_module: DraftService = self.draft_service
-
 
 def create_app_container() -> AppContainer:
     return AppContainer()

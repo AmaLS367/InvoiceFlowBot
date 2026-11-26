@@ -37,6 +37,6 @@ def setup_reply_dispatcher(router: Router) -> None:
 
 
 setup_common(router)
-setup_drafts(router, include_reply_handler=False)
-setup_invoices(router, include_reply_handler=False)
+setup_drafts(router)
+setup_invoices(router)
 setup_reply_dispatcher(router)

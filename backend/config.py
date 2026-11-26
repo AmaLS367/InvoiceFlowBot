@@ -36,7 +36,6 @@ class Settings(BaseSettings):
     MINDEE_API_KEY: str = ""
     MINDEE_MODEL_ID: str = ""
 
-    UPLOAD_FOLDER: str = "data/uploads"
     ARTIFACTS_DIR: str = "data/artifacts"
 
     LOG_LEVEL: str = "INFO"
@@ -51,23 +50,3 @@ class Settings(BaseSettings):
 @lru_cache()
 def get_settings() -> Settings:
     return Settings()  # type: ignore[call-arg]
-
-
-settings = get_settings()
-
-# Module-level constants for backward compatibility
-BOT_TOKEN: str = settings.BOT_TOKEN
-MINDEE_API_KEY: str = settings.MINDEE_API_KEY
-MINDEE_MODEL_ID: str = settings.MINDEE_MODEL_ID
-
-UPLOAD_FOLDER: str = settings.UPLOAD_FOLDER
-ARTIFACTS_DIR: str = settings.ARTIFACTS_DIR
-
-LOG_LEVEL: str = settings.LOG_LEVEL.upper()
-LOG_ROTATE_MB: int = settings.LOG_ROTATE_MB
-LOG_BACKUPS: int = settings.LOG_BACKUPS
-LOG_CONSOLE: bool = settings.LOG_CONSOLE in ("1", "true", "True")
-LOG_DIR: Optional[str] = settings.LOG_DIR
-
-# Database configuration
-DB_PATH: str = str(resolve_db_path(settings.INVOICE_DB_PATH))

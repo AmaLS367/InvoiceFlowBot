@@ -10,6 +10,7 @@ from aiogram import Router
 from backend.core.container import AppContainer
 from backend.domain.drafts import InvoiceDraft
 from backend.domain.invoices import Invoice, InvoiceHeader, InvoiceItem
+from backend.handlers.commands import setup_reply_dispatcher
 from backend.handlers.commands_drafts import _parse_date_str, handle_force_reply, setup
 from backend.handlers.fsm import EditInvoiceState
 from tests.fakes.fake_fsm import FakeFSMContext
@@ -80,6 +81,7 @@ def commands_router() -> Router:
     """Create router with commands registered."""
     router = Router()
     setup(router)
+    setup_reply_dispatcher(router)
     return router
 
 

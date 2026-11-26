@@ -4,7 +4,7 @@ import os
 import shutil
 from typing import Any, Dict
 
-from backend.config import ARTIFACTS_DIR, Settings, get_settings
+from backend.config import Settings, get_settings
 from backend.ocr.engine.types import ExtractionResult
 from backend.ocr.engine.util import ensure_dir, file_sha256, get_logger, time_block, write_json
 from backend.ocr.providers.base import OcrProvider
@@ -76,7 +76,7 @@ def extract_invoice(pdf_path: str, fast: bool = True, max_pages: int = 12) -> Ex
     provider = get_ocr_provider(settings)
     logger.info("[ROUTER] %s start path=%s doc_id=%s", settings.OCR_PROVIDER, pdf_path, doc_id)
 
-    doc_dir = os.path.join(ARTIFACTS_DIR, doc_id)
+    doc_dir = os.path.join(settings.ARTIFACTS_DIR, doc_id)
     ensure_dir(doc_dir)
 
     dst_pdf = os.path.join(doc_dir, "source.pdf")

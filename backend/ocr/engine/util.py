@@ -10,7 +10,7 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import Any, Optional
 
-from backend import config
+from backend.config import get_settings
 
 _req_var: ContextVar[str] = ContextVar("req", default="-")
 _configured = False
@@ -106,7 +106,8 @@ def set_request_id(req: str) -> None:
 
 def _log_dir() -> Path:
     root = Path(__file__).resolve().parents[3]
-    d = Path(config.LOG_DIR) if config.LOG_DIR else (root / "logs")
+    log_dir = get_settings().LOG_DIR
+    d = Path(log_dir) if log_dir else (root / "logs")
     d.mkdir(parents=True, exist_ok=True)
     return d
 
@@ -115,11 +116,12 @@ def configure_logging() -> None:
     global _configured
     if _configured:
         return
-    level = getattr(logging, config.LOG_LEVEL, logging.INFO)
+    settings = get_settings()
+    level = getattr(logging, settings.LOG_LEVEL.upper(), logging.INFO)
     log_dir = _log_dir()
-    max_bytes = config.LOG_ROTATE_MB * 1024 * 1024
-    backups = config.LOG_BACKUPS
-    to_console = config.LOG_CONSOLE
+    max_bytes = settings.LOG_ROTATE_MB * 1024 * 1024
+    backups = settings.LOG_BACKUPS
+    to_console = settings.LOG_CONSOLE in ("1", "true", "True")
 
     # Use JSON formatter for structured logging
     json_fmt = JsonFormatter()

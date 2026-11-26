@@ -211,19 +211,9 @@ async def handle_force_reply_invoices(
     return False
 
 
-def setup(router: Router, include_reply_handler: bool = True) -> None:
+def setup(router: Router) -> None:
     """Register invoice-related command handlers."""
     router.message.register(cmd_invoices, F.text.regexp(r"^/invoices(\s|$)"))
-
-    if include_reply_handler:
-
-        @router.message(F.reply_to_message)
-        async def on_force_reply_invoices(
-            message: Message,
-            state: FSMContext,
-            container: AppContainer,
-        ) -> None:
-            await handle_force_reply_invoices(message, state, container)
 
     @router.callback_query(F.data == CallbackAction.PERIOD.value)
     async def cb_act_period(call: CallbackQuery, state: FSMContext) -> None:

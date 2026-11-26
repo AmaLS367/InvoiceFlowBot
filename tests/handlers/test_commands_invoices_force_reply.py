@@ -98,6 +98,7 @@ def invoices_router() -> Router:
     """Create router with invoice commands registered."""
     router = Router()
     setup(router)
+    setup_reply_dispatcher(router)
     return router
 
 
@@ -160,8 +161,8 @@ async def test_shared_reply_dispatcher_routes_invoice_period_after_draft_handler
     invoices_container: AppContainer,
 ) -> None:
     router = Router()
-    setup_drafts(router, include_reply_handler=False)
-    setup(router, include_reply_handler=False)
+    setup_drafts(router)
+    setup(router)
     setup_reply_dispatcher(router)
 
     reply_to = FakeMessage(text="Previous message", user_id=123)

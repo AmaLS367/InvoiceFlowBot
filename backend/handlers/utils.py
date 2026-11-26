@@ -135,36 +135,6 @@ def format_invoice_full(
     return "\n\n".join(parts)
 
 
-def fmt_header(p: dict) -> str:
-    return (
-        f"{texts.t('HEADER_DOCUMENT')}: {p.get('doc_number') or texts.PLACEHOLDER}\n"
-        f"{texts.t('HEADER_DATE')}: {p.get('date') or texts.PLACEHOLDER}\n"
-        f"{texts.t('HEADER_SUPPLIER')}: {p.get('supplier') or texts.PLACEHOLDER}\n"
-        f"{texts.t('HEADER_CLIENT')}: {p.get('client') or texts.PLACEHOLDER}\n"
-        f"{texts.t('HEADER_TOTAL')}: "
-        f"{format_money(p['total_sum']) if p.get('total_sum') is not None else texts.PLACEHOLDER}"
-    )
-
-
-def fmt_items(items: list[dict]) -> str:
-    if not items:
-        return texts.t("ITEMS_NOT_RECOGNIZED")
-
-    blocks = []
-    for i, it in enumerate(items, 1):
-        name = (it.get("name") or "").strip() or texts.PLACEHOLDER
-        code = (it.get("code") or "").strip()
-        qty = format_money(it.get("qty", 0))
-        price = format_money(it.get("price", 0))
-        total = format_money(it.get("total", 0))
-        title = f"{i}. {name}" if not code else f"{i}. [{code}] {name}"
-        blocks.append(
-            f"{title}\n   {texts.t('ITEM_QTY')}: {qty}  |  {texts.t('ITEM_PRICE')}: {price}  |  "
-            f"{texts.t('ITEM_TOTAL')}: {total}"
-        )
-    return "\n\n".join(blocks)
-
-
 async def send_chunked(message: Message, text: str):
     for i in range(0, len(text), MAX_MSG):
         await message.answer(text[i : i + MAX_MSG])
@@ -182,28 +152,6 @@ def csv_bytes_from_items(items: List[InvoiceItem]) -> bytes:
                 format_money(item.quantity),
                 format_money(item.unit_price),
                 format_money(item.line_total),
-            ]
-        )
-    data = sio.getvalue().encode("utf-8-sig")
-    sio.close()
-    return data
-
-
-def csv_bytes(items: list[dict]) -> bytes:
-    """
-    Backwards compatible adapter: generate CSV bytes from list of dicts.
-    """
-    sio = io.StringIO()
-    w = csv.writer(sio, delimiter=";")
-    w.writerow(["#", "name", "qty", "price", "total"])
-    for i, it in enumerate(items, 1):
-        w.writerow(
-            [
-                i,
-                it.get("name", ""),
-                format_money(it.get("qty", 0)),
-                format_money(it.get("price", 0)),
-                format_money(it.get("total", 0)),
             ]
         )
     data = sio.getvalue().encode("utf-8-sig")

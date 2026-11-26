@@ -180,7 +180,7 @@ def _get_default_storage() -> AsyncInvoiceStorage:
 
 
 async def save_invoice_domain_async(invoice: Invoice, user_id: int = 0) -> int:
-    """Backward compatible wrapper around AsyncInvoiceStorage.save_invoice."""
+    """Save a domain Invoice using the default async storage."""
     storage = _get_default_storage()
     return await storage.save_invoice(invoice, user_id=user_id)
 

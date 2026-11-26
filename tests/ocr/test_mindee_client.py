@@ -16,14 +16,21 @@ def _fake_sdk_response() -> SimpleNamespace:
     )
 
 
+def _fake_mindee_settings(model_id: str = "mindee/invoices/v4") -> SimpleNamespace:
+    return SimpleNamespace(
+        MINDEE_API_KEY="test-key",
+        MINDEE_MODEL_ID=model_id,
+        LOG_DIR=None,
+    )
+
+
 def test_mindee_predict_sdk_ignores_debug_dump_permission_error() -> None:
     response = _fake_sdk_response()
     fake_client = MagicMock()
     fake_client.enqueue_and_get_result.return_value = response
 
     with (
-        patch("backend.ocr.mindee_client.MINDEE_API", "test-key"),
-        patch("backend.ocr.mindee_client.MODEL_ID_MINDEE", "mindee/invoices/v4"),
+        patch("backend.ocr.mindee_client.get_settings", return_value=_fake_mindee_settings()),
         patch("backend.ocr.mindee_client.ClientV2", return_value=fake_client),
         patch("backend.ocr.mindee_client.PathInput", return_value="input"),
         patch("backend.ocr.mindee_client.InferenceParameters", return_value="params"),
@@ -42,8 +49,7 @@ def test_mindee_predict_uses_model_id_in_request_url() -> None:
     fake_response.raise_for_status.return_value = None
 
     with (
-        patch("backend.ocr.mindee_client.MINDEE_API", "test-key"),
-        patch("backend.ocr.mindee_client.MODEL_ID_MINDEE", "mindee/invoices/v4"),
+        patch("backend.ocr.mindee_client.get_settings", return_value=_fake_mindee_settings()),
         patch("backend.ocr.mindee_client.requests.post", return_value=fake_response) as mock_post,
         patch("builtins.open", mock_open(read_data=b"pdf")),
     ):
@@ -58,8 +64,10 @@ def test_mindee_predict_uses_model_id_in_request_url() -> None:
 
 def test_mindee_predict_skips_v1_fallback_for_uuid_model_id() -> None:
     with (
-        patch("backend.ocr.mindee_client.MINDEE_API", "test-key"),
-        patch("backend.ocr.mindee_client.MODEL_ID_MINDEE", "523a12b3-a213-41e2-9dab-65737aaa9d82"),
+        patch(
+            "backend.ocr.mindee_client.get_settings",
+            return_value=_fake_mindee_settings("523a12b3-a213-41e2-9dab-65737aaa9d82"),
+        ),
         patch("backend.ocr.mindee_client.requests.post") as mock_post,
     ):
         payload = mindee_predict("invoice.pdf")
@@ -121,8 +129,7 @@ def test_mindee_predict_sdk_returns_none_when_method_missing() -> None:
     fake_client = SimpleNamespace()
 
     with (
-        patch("backend.ocr.mindee_client.MINDEE_API", "test-key"),
-        patch("backend.ocr.mindee_client.MODEL_ID_MINDEE", "mindee/invoices/v4"),
+        patch("backend.ocr.mindee_client.get_settings", return_value=_fake_mindee_settings()),
         patch("backend.ocr.mindee_client.ClientV2", return_value=fake_client),
         patch("backend.ocr.mindee_client.PathInput", return_value="input"),
         patch("backend.ocr.mindee_client.InferenceParameters", return_value="params"),
