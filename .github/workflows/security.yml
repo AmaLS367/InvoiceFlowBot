@@ -34,7 +34,9 @@ jobs:
         run: bandit -c bandit.yaml backend/
 
       - name: Dependency vulnerability audit (pip-audit)
-        run: pip-audit
+        # CVE-2026-137940: Pillow ImageMath crash, no fixed release yet; ImageMath is not used here.
+        # Remove the ignore once a patched Pillow is available.
+        run: pip-audit --ignore-vuln CVE-2026-137940
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
