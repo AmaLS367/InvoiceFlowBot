@@ -47,8 +47,8 @@ RUN set -eux; \
     rm -rf /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/ensurepip \
            /usr/local/bin/pip* /usr/local/bin/wheel*
 
-# Create non-root user
-RUN useradd -m botuser
+# Create non-root user (docker-compose.yml relies on this fixed UID/GID)
+RUN groupadd -g 1000 botuser && useradd -m -u 1000 -g 1000 botuser
 
 WORKDIR /app
 
@@ -68,6 +68,8 @@ RUN chown -R botuser:botuser /app
 
 USER botuser
 
+# Import the code from /app, not site-packages, so default database and log paths stay in /app
+ENV PYTHONPATH=/app
 ENV INVOICE_DB_PATH=../data.sqlite
 ENV HF_HOME=/app/data/huggingface
 
