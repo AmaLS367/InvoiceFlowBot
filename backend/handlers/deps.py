@@ -9,7 +9,8 @@ from backend.services.invoice_service import InvoiceService
 
 def get_container(data: Dict[str, Any]) -> AppContainer:
     container = data["container"]
-    assert isinstance(container, AppContainer)
+    if not isinstance(container, AppContainer):
+        raise TypeError(f"Expected AppContainer, got {type(container).__name__}")
     return container
 
 

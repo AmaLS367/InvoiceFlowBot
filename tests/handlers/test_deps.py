@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from backend.core.container import AppContainer
 from backend.handlers.deps import get_container, get_draft_service, get_invoice_service
 from backend.services.draft_service import DraftService
@@ -70,3 +72,9 @@ def test_get_container():
     result = get_container(data)
     assert result is container
     assert isinstance(result, AppContainer)
+
+
+def test_get_container_rejects_wrong_type():
+    """A wrong object under the container key fails with a clear error."""
+    with pytest.raises(TypeError, match="Expected AppContainer, got str"):
+        get_container({"container": "not a container"})

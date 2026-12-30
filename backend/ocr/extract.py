@@ -82,7 +82,7 @@ def parse_invoice_text(pdf_path: str, fast: bool = True, max_pages: int = 12) ->
         pages_preview = [{"no": p["page_no"], "score": p["score"]} for p in out["pages"][:3]]
         logger.debug(f"[EXTRACT] pages_preview={pages_preview}")
     except Exception:
-        pass
+        logger.debug("[EXTRACT] preview_failed", exc_info=True)
 
     return out
 
