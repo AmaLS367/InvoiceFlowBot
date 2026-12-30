@@ -25,8 +25,9 @@ COPY backend/storage/ ./backend/storage/
 COPY backend/handlers/ ./backend/handlers/
 COPY backend/alembic/ ./backend/alembic/
 COPY backend/alembic.ini ./backend/
+COPY backend/cli/ ./backend/cli/
 COPY backend/config.py ./backend/
-COPY bot.py ./
+COPY bot.py cli.py ./
 
 RUN python -m pip install --no-cache-dir --upgrade . \
     && python -m pip uninstall -y pip setuptools wheel
