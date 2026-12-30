@@ -22,9 +22,7 @@ logger.info("Bot startup")
 async def _run_bot() -> None:
     settings = get_settings()
     if not settings.BOT_TOKEN:
-        raise ValueError(
-            "BOT_TOKEN is not set. Please check your .env or environment variables."
-        )
+        raise ValueError("BOT_TOKEN is not set. Please check your .env or environment variables.")
     init_db()
     bot = Bot(token=settings.BOT_TOKEN)
     dp = Dispatcher(storage=MemoryStorage())
