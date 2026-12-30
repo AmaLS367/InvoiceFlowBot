@@ -100,7 +100,7 @@ docker compose logs -f bot
 docker compose down
 ```
 
-The database file and `logs/` must be writable by the container user. If `data.sqlite` is a directory, see the [Docker guide](docs/en/setup-docker.md).
+Compose sets the owner of the database file and `logs/` to the container user (UID 1000) on startup. If `data.sqlite` is a directory, see the [Docker guide](docs/en/setup-docker.md).
 
 ## 💻 Local Installation
 

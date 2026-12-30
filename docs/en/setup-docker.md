@@ -17,7 +17,7 @@ The container provides Python, Tesseract and the application dependencies. Compo
 
 ## ⚙️ Preparation
 
-Run these commands from the project root. The database file and `logs/` must be writable by the container user (`botuser`). On Linux, if you need to adjust ownership after preparing the host paths below, run `docker compose build bot` followed by `docker compose run --rm --no-deps --entrypoint id bot` to find the UID and GID that need write access.
+Run these commands from the project root. The database file and `logs/` must be writable by the container user (`botuser`, UID and GID 1000). Before the bot starts, the one-shot `fix-permissions` service changes the owner of both host paths to `1000:1000`, so no manual setup is needed. On Linux, if your own UID is not 1000, use `sudo` to modify these files from the host.
 
 If a previous launch created a directory named `data.sqlite`, run `docker compose down`, check its contents, and rename the directory before continuing. Keep any existing SQLite file.
 

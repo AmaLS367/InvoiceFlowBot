@@ -100,7 +100,7 @@ docker compose logs -f bot
 docker compose down
 ```
 
-Файл базы и каталог `logs/` должны быть доступны пользователю контейнера на запись. Если `data.sqlite` оказался каталогом, см. [руководство по Docker](docs/ru/setup-docker.md).
+При запуске Compose назначает владельцем файла базы и каталога `logs/` пользователя контейнера (UID 1000). Если `data.sqlite` оказался каталогом, см. [руководство по Docker](docs/ru/setup-docker.md).
 
 ## 💻 Локальная установка
 

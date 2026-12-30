@@ -1,12 +1,33 @@
 version: '3.8'
 
 services:
+  # Bind mounts keep their host ownership, so hand them to botuser (1000:1000) before the bot starts
+  fix-permissions:
+    image: busybox:1.37
+    restart: "no"
+    network_mode: none
+    volumes:
+      - ./data.sqlite:/mnt/data.sqlite
+      - ./logs:/mnt/logs
+    command:
+      - sh
+      - -c
+      - |
+        if [ ! -f /mnt/data.sqlite ]; then
+          echo "data.sqlite must be a file, see docs/en/setup-docker.md" >&2
+          exit 1
+        fi
+        chown 1000:1000 /mnt/data.sqlite && chown -R 1000:1000 /mnt/logs
+
   bot:
     build:
       context: .
       dockerfile: Dockerfile
     container_name: invoiceflowbot
     restart: unless-stopped
+    depends_on:
+      fix-permissions:
+        condition: service_completed_successfully
     env_file:
       - .env
     volumes:
