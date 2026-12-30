@@ -25,27 +25,39 @@ jobs:
       - name: Create data.sqlite file
         run: touch data.sqlite
 
+      - name: Build image
+        run: docker compose build
+
+      - name: Verify migrations, healthcheck and CLI
+        run: |
+          docker compose run --rm -T --entrypoint sh bot -ec '
+            python -m alembic -c backend/alembic.ini upgrade head
+            python backend/healthcheck.py
+            test -w logs
+            invoiceflow --help
+          '
+
       - name: Start services
-        run: docker compose up -d --build
+        run: docker compose up -d
 
-      - name: Wait for container to start
+      - name: Verify bot startup
         run: |
-          timeout 30 bash -c 'until docker compose ps | grep -q bot; do sleep 2; done' || true
-          sleep 5
+          # The fake token is rejected by Telegram, so "Unauthorized" proves the bot got that far
+          for _ in $(seq 1 30); do
+            if docker compose logs bot 2>&1 | grep -q "Unauthorized"; then
+              echo "Bot started and reached Telegram"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::Bot did not reach Telegram"
+          exit 1
 
-      - name: Check container status
+      - name: Show container status and logs
+        if: always()
         run: |
-          echo "=== Container status ==="
-          docker compose ps
-          echo "=== Container logs (last 30 lines) ==="
-          docker compose logs --tail=30 bot || true
-
-      - name: Verify container structure
-        continue-on-error: true
-        run: |
-          # Just verify the container can execute Python and has files
-          docker compose exec -T bot python --version || echo "⚠️ Python check failed"
-          docker compose exec -T bot ls -la /app/bot.py || echo "⚠️ File check failed"
+          docker compose ps -a
+          docker compose logs --tail=60
 
       - name: Cleanup
         if: always()
